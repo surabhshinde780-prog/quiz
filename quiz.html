@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Your Subject: Free Educational Study Quiz & Knowledge Test</title>
+    <!-- SEO Optimization: Describe the app content for search engines and users -->
+    <meta name="description" content="Boost your learning with our engaging, multiple-choice study quiz. Test your knowledge across history, science, and more with customizable difficulty levels. Start your free knowledge test now!">
+    
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font -->
+    <style>
+        /* General Setup */
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Lighter, more vibrant educational background */
+            background: linear-gradient(135deg, #e0f2f1, #b2ebf2); 
+        }
+        .container {
+            max-width: 800px; /* Slightly wider container */
+        }
+
+        /* --- Custom Styles for Interactive Elements --- */
+        .answer-button {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            /* Soft, lifted shadow for a better touch target */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1); 
+            border: 1px solid #d1d5db; /* Subtle border for definition */
+        }
+        .answer-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -4px rgba(0, 0, 0, 0.15); 
+            background-color: #f3f4f6; /* Lighter hover state */
+        }
+        .answer-button:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        /* --- Feedback Styles --- */
+        .correct-answer {
+            background-color: #10b981 !important; /* Teal 500 */
+            color: white !important;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.7) !important; /* Glow effect */
+            animation: pulse-correct 0.4s ease-out;
+            border-color: #047857 !important;
+        }
+        .incorrect-answer {
+            background-color: #ef4444 !important; /* Red 500 */
+            color: white !important;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5) !important;
+            animation: shake 0.4s ease-in-out;
+            border-color: #b91c1c !important;
+        }
+        
+        /* Custom select for attractive dropdown */
+        .custom-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%234b5563' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.5em 1.5em;
+            background-color: white; /* Clean white background */
+            border: 2px solid #e5e7eb;
+            transition: border-color 0.2s;
+        }
+        .custom-select:focus {
+            border-color: #6366f1; /* Indigo focus */
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3);
+        }
+
+        /* Keyframe Animations */
+        @keyframes pulse-correct {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        /* Ensure smooth transitions on text color for better visual feedback */
+        #feedbackMessage {
+            transition: color 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="app" class="container w-full bg-white rounded-3xl shadow-2xl p-6 md:p-12 transition-all duration-300">
+        
+        <!-- Main Title and Status Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-gray-900 tracking-tighter mb-2 flex items-center justify-center gap-3">
+                <span class="text-indigo-600">🎓</span> Knowledge Mastery Quiz
+            </h1>
+            <p class="text-lg text-gray-500 font-light">Elevate your learning, one question at a time.</p>
+
+            <div id="quizHeader" class="flex justify-around items-center gap-4 text-lg text-gray-600 border-t mt-6 pt-6 hidden">
+                <div class="flex flex-col items-center p-2 bg-indigo-50 rounded-xl w-1/2">
+                    <p class="text-sm font-medium text-indigo-700">QUESTION</p>
+                    <p class="text-3xl font-bold text-indigo-600 leading-none"><span id="currentQuestionNumber">0</span>/<span id="totalQuestions">0</span></p>
+                </div>
+                <div class="flex flex-col items-center p-2 bg-teal-50 rounded-xl w-1/2">
+                    <p class="text-sm font-medium text-teal-700">SCORE</p>
+                    <p class="text-3xl font-bold text-teal-600 leading-none"><span id="scoreDisplay">0</span></p>
+                </div>
+            </div>
+        </header>
+
+        <!-- 1. Setup Screen -->
+        <div id="setupScreen">
+            <h2 class="text-2xl font-bold text-gray-800 mb-8 text-center border-b pb-4">Define Your Study Challenge</h2>
+            
+            <div class="space-y-6">
+                <!-- Category Selector -->
+                <div class="p-5 rounded-xl border border-indigo-200 bg-indigo-50/50 hover:border-indigo-400 transition">
+                    <label for="categorySelect" class="block text-base font-bold text-indigo-800 mb-2 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open-check text-indigo-500"><path d="M8 3H2v15h7c1.4 0 2 0 4 2h7V5h-2"/><path d="M12 7h4"/><path d="m15 21 2-2 4 4"/></svg>
+                        Choose Your Subject Area
+                    </label>
+                    <select id="categorySelect" class="custom-select block w-full py-3 text-gray-700 text-base rounded-lg shadow-inner focus:ring-indigo-500 focus:border-indigo-500">
+                        <!-- Options populated by JS -->
+                    </select>
+                </div>
+                
+                <!-- Difficulty Selector -->
+                <div class="p-5 rounded-xl border border-teal-200 bg-teal-50/50 hover:border-teal-400 transition">
+                    <label for="difficultySelect" class="block text-base font-bold text-teal-800 mb-2 flex items-center gap-2">
+                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bar-chart-3 text-teal-500"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+                        Select Difficulty Level
+                    </label>
+                    <select id="difficultySelect" class="custom-select block w-full py-3 text-gray-700 text-base rounded-lg shadow-inner focus:ring-teal-500 focus:border-teal-500">
+                        <option value="easy">Easy (Quick Review)</option>
+                        <option value="medium" selected>Medium (Standard Test)</option>
+                        <option value="hard">Hard (True Challenge)</option>
+                    </select>
+                </div>
+                
+                <p class="text-sm text-gray-500 text-center pt-2 italic">
+                    Ready to start? You'll be tested on 10 multiple-choice questions!
+                </p>
+            </div>
+
+            <div class="mt-10 text-center">
+                <!-- High-contrast CTA -->
+                <button 
+                    id="startButton" 
+                    onclick="startQuizFromSetup()" 
+                    class="w-full text-white font-extrabold py-5 px-8 rounded-xl transition duration-300 shadow-2xl active:scale-[.98] 
+                           bg-gradient-to-r from-violet-600 to-indigo-700 hover:from-violet-700 hover:to-indigo-800 text-xl tracking-wider uppercase"
+                >
+                    🚀 Launch Knowledge Test!
+                </button>
+            </div>
+        </div>
+
+
+        <!-- 2. Quiz Screen (Hidden initially) -->
+        <div id="quizArea" class="hidden">
+            <!-- Feedback Message Area -->
+            <p id="feedbackMessage" class="mt-2 font-semibold text-lg min-h-[36px] flex items-center justify-center text-gray-700 text-center"></p>
+            
+            <!-- Question Card - Visually Dominant -->
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-xl mb-8 border-b-4 border-indigo-500/80">
+                <p class="text-sm font-bold text-indigo-600 uppercase mb-3">Your Challenge:</p>
+                <p id="questionText" class="text-2xl md:text-3xl font-extrabold text-gray-900 leading-snug"></p>
+            </div>
+            
+            <!-- Answer Buttons Grid -->
+            <div id="answerButtons" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Buttons will be injected here -->
+            </div>
+
+            <!-- Navigation Button -->
+            <div class="mt-10 text-center">
+                <button 
+                    id="nextButton" 
+                    onclick="nextQuestion()" 
+                    class="bg-teal-500 text-white font-bold py-3 px-10 rounded-xl hover:bg-teal-600 transition duration-200 shadow-lg active:scale-95 disabled:bg-gray-400 disabled:shadow-none hidden text-lg uppercase"
+                >
+                    Next Question &rarr;
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. Loading Indicator (Hidden initially) -->
+        <div id="loadingIndicator" class="flex flex-col items-center justify-center text-indigo-500 font-medium h-32 hidden">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-4 border-indigo-500"></div>
+            <p class="mt-3 text-lg">Loading your perfect study session, prepare to learn...</p>
+        </div>
+        
+        <!-- 4. Quiz Finished Screen (Hidden initially) -->
+        <div id="finishScreen" class="text-center hidden py-10">
+            <!-- Motivational Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mx-auto lucide lucide-award fill-current text-yellow-400"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+            <h2 class="text-3xl md:text-4xl font-extrabold text-indigo-700 mt-4">Quiz Complete!</h2>
+            <p class="text-xl text-gray-700 mt-2 font-medium">Your Final Mastery Score:</p>
+            <p class="text-6xl font-extrabold text-teal-600 mt-2 leading-none"><span id="finalScore"></span></p>
+            <p id="motivationalMessage" class="text-lg text-gray-600 mt-4 font-light italic px-4"></p>
+
+            <button 
+                id="restartButton"
+                onclick="showSetupScreen()" 
+                class="mt-10 bg-gray-800 text-white font-semibold py-4 px-10 rounded-xl hover:bg-gray-700 transition duration-200 shadow-xl active:scale-95 text-lg uppercase"
+            >
+                <span class="mr-2">🔄</span> Start a New Challenge
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // OpenTDB API Base URL (Source is internal logic, not visible to user)
+        const API_BASE_URL = "https://opentdb.com/api.php?amount=10&type=multiple";
+        
+        // OpenTDB Categories
+        const CATEGORIES = {
+            "9": "General Knowledge",
+            "10": "Entertainment: Books",
+            "11": "Entertainment: Film",
+            "12": "Entertainment: Music",
+            "14": "Entertainment: Television",
+            "15": "Entertainment: Video Games",
+            "16": "Entertainment: Board Games",
+            "17": "Science & Nature",
+            "18": "Science: Computers",
+            "19": "Science: Mathematics",
+            "21": "Sports",
+            "22": "Geography",
+            "23": "History",
+            "24": "Politics",
+            "25": "Art",
+            "26": "Celebrities",
+            "27": "Animals",
+            "28": "Vehicles",
+            "30": "Science: Gadgets"
+        };
+        
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswered = false; 
+
+        // DOM Elements
+        const setupScreen = document.getElementById('setupScreen');
+        const quizHeader = document.getElementById('quizHeader');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const quizArea = document.getElementById('quizArea');
+        const questionText = document.getElementById('questionText');
+        const answerButtonsContainer = document.getElementById('answerButtons');
+        const nextButton = document.getElementById('nextButton');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const currentQuestionNumber = document.getElementById('currentQuestionNumber');
+        const totalQuestions = document.getElementById('totalQuestions');
+        const feedbackMessage = document.getElementById('feedbackMessage');
+        const finishScreen = document.getElementById('finishScreen');
+        const finalScore = document.getElementById('finalScore');
+        const categorySelect = document.getElementById('categorySelect');
+        const difficultySelect = document.getElementById('difficultySelect');
+        const motivationalMessage = document.getElementById('motivationalMessage');
+
+
+        /**
+         * Populates the category dropdown upon initialization.
+         */
+        function populateCategories() {
+            categorySelect.innerHTML = ''; 
+            const defaultOption = document.createElement('option');
+            defaultOption.value = ""; 
+            defaultOption.textContent = "Any Subject (Mix)";
+            defaultOption.selected = true;
+            categorySelect.appendChild(defaultOption);
+
+            for (const id in CATEGORIES) {
+                const option = document.createElement('option');
+                option.value = id;
+                option.textContent = CATEGORIES[id];
+                categorySelect.appendChild(option);
+            }
+        }
+
+        /**
+         * Displays the quiz configuration screen and hides other elements.
+         */
+        function showSetupScreen() {
+            setupScreen.classList.remove('hidden');
+            quizArea.classList.add('hidden');
+            loadingIndicator.classList.add('hidden');
+            finishScreen.classList.add('hidden');
+            quizHeader.classList.add('hidden');
+            feedbackMessage.textContent = ''; 
+        }
+
+        /**
+         * Initiates the quiz by fetching selected parameters from the setup screen.
+         */
+        function startQuizFromSetup() {
+            const categoryId = categorySelect.value;
+            const difficulty = difficultySelect.value;
+            fetchQuestions(categoryId, difficulty);
+        }
+
+        /**
+         * Helper function to decode HTML entities (e.g., &quot; to ").
+         */
+        function decodeHtml(html) {
+            const txt = document.createElement("textarea");
+            txt.innerHTML = html;
+            return txt.value;
+        }
+
+        /**
+         * Shuffles an array using the Fisher-Yates algorithm.
+         */
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        /**
+         * Fetches questions from the trivia API based on selected parameters.
+         */
+        async function fetchQuestions(categoryId, difficulty) {
+            let apiUrl = API_BASE_URL + `&difficulty=${difficulty}`;
+            if (categoryId) {
+                apiUrl += `&category=${categoryId}`;
+            }
+
+            setupScreen.classList.add('hidden');
+            quizArea.classList.add('hidden');
+            loadingIndicator.classList.remove('hidden');
+
+            try {
+                // Implementing exponential backoff for robust API fetching
+                const maxRetries = 5;
+                let response;
+
+                for (let i = 0; i < maxRetries; i++) {
+                    response = await fetch(apiUrl);
+                    if (response.ok) break; 
+                    
+                    console.error(`Fetch attempt ${i + 1} failed with status: ${response.status}. Retrying...`);
+                    const delay = Math.pow(2, i) * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    
+                    if (i === maxRetries - 1) {
+                         throw new Error(`Failed to fetch after ${maxRetries} attempts.`);
+                    }
+                }
+
+                const data = await response.json();
+                
+                if (data.response_code !== 0 || data.results.length === 0) {
+                    throw new Error("No questions available for your current selection. Please try a different subject or difficulty setting.");
+                }
+
+                questions = data.results.map(q => ({
+                    ...q,
+                    question: decodeHtml(q.question),
+                    correct_answer: decodeHtml(q.correct_answer),
+                    incorrect_answers: q.incorrect_answers.map(decodeHtml)
+                }));
+                
+                totalQuestions.textContent = questions.length;
+                startGame();
+
+            } catch (error) {
+                console.error("Error fetching trivia questions:", error);
+                
+                loadingIndicator.classList.add('hidden');
+                quizArea.classList.remove('hidden'); 
+                questionText.textContent = `❌ Error: ${error.message}`;
+                answerButtonsContainer.innerHTML = `<p class="text-center text-red-500 p-4 rounded-xl bg-red-100">Please go back and select a different configuration.</p>`;
+                nextButton.classList.add('hidden');
+                quizHeader.classList.add('hidden');
+                
+                // Show a restart button in case of failure
+                const restartButton = document.createElement('button');
+                restartButton.textContent = "Go to Setup";
+                restartButton.onclick = showSetupScreen;
+                restartButton.className = "mt-6 bg-gray-800 text-white font-semibold py-3 px-8 rounded-xl hover:bg-gray-700 transition duration-200 shadow-lg active:scale-95";
+                
+                answerButtonsContainer.appendChild(restartButton);
+
+            }
+        }
+
+        /**
+         * Initializes the game state once questions are loaded.
+         */
+        function startGame() {
+            score = 0;
+            currentQuestionIndex = 0;
+            isAnswered = false;
+
+            updateScoreDisplay();
+            
+            loadingIndicator.classList.add('hidden');
+            setupScreen.classList.add('hidden');
+            finishScreen.classList.add('hidden');
+            quizArea.classList.remove('hidden');
+            quizHeader.classList.remove('hidden');
+
+            displayQuestion();
+        }
+
+        /**
+         * Displays the current question and generates shuffled answer buttons.
+         */
+        function displayQuestion() {
+            if (questions.length === 0) return;
+
+            const q = questions[currentQuestionIndex];
+            
+            isAnswered = false;
+            nextButton.classList.add('hidden');
+            feedbackMessage.textContent = '';
+            
+            currentQuestionNumber.textContent = currentQuestionIndex + 1;
+
+            questionText.textContent = q.question;
+            
+            const allAnswers = [q.correct_answer, ...q.incorrect_answers];
+            const shuffledAnswers = shuffleArray(allAnswers);
+
+            answerButtonsContainer.innerHTML = '';
+            shuffledAnswers.forEach(answer => {
+                const button = document.createElement('button');
+                button.textContent = answer;
+                button.classList.add(
+                    'answer-button', 'w-full', 'py-4', 'px-4', 'text-gray-800', 
+                    'bg-white', 'rounded-xl', 'font-medium', 'text-left', 
+                    'hover:bg-gray-100', 'transition-all', 'duration-150', 'text-base'
+                );
+                button.onclick = () => handleAnswer(button, answer, q.correct_answer);
+                answerButtonsContainer.appendChild(button);
+            });
+        }
+
+        /**
+         * Handles user selecting an answer.
+         */
+        function handleAnswer(selectedButton, selectedAnswer, correctAnswer) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const allButtons = answerButtonsContainer.querySelectorAll('.answer-button');
+            
+            allButtons.forEach(btn => btn.disabled = true);
+
+            if (selectedAnswer === correctAnswer) {
+                score++;
+                selectedButton.classList.add('correct-answer');
+                feedbackMessage.classList.remove('text-red-600');
+                feedbackMessage.classList.add('text-teal-600');
+                feedbackMessage.textContent = "✅ Correct! Excellent work on that knowledge point.";
+            } else {
+                selectedButton.classList.add('incorrect-answer');
+                feedbackMessage.classList.remove('text-teal-600');
+                feedbackMessage.classList.add('text-red-600');
+                feedbackMessage.textContent = `❌ Incorrect. The correct answer was: ${correctAnswer}. Time to review!`;
+                
+                allButtons.forEach(btn => {
+                    if (btn.textContent === correctAnswer) {
+                        // Highlight the correct answer without scaling/shaking it if it wasn't picked
+                        btn.classList.add('correct-answer', 'shadow-none', 'opacity-75');
+                    }
+                });
+            }
+
+            updateScoreDisplay();
+            nextButton.classList.remove('hidden');
+        }
+
+        /**
+         * Moves to the next question or finishes the game.
+         */
+        function nextQuestion() {
+            currentQuestionIndex++;
+            feedbackMessage.textContent = '';
+
+            if (currentQuestionIndex < questions.length) {
+                displayQuestion();
+            } else {
+                showFinishScreen();
+            }
+        }
+
+        /**
+         * Updates the score display on the header.
+         */
+        function updateScoreDisplay() {
+            scoreDisplay.textContent = score;
+        }
+
+        /**
+         * Displays the final score screen and provides motivational feedback.
+         */
+        function showFinishScreen() {
+            quizArea.classList.add('hidden');
+            nextButton.classList.add('hidden');
+            finishScreen.classList.remove('hidden');
+            quizHeader.classList.add('hidden'); 
+
+            finalScore.textContent = `${score} / ${questions.length}`;
+
+            // Add motivational text based on performance
+            const percentage = (score / questions.length) * 100;
+            let message = '';
+
+            if (percentage === 100) {
+                message = "🔥 Flawless Victory! You are a true subject master. Aim for 100% again!";
+            } else if (percentage >= 80) {
+                message = "🌟 Outstanding result! You've clearly done your homework. Just a few points away from perfection!";
+            } else if (percentage >= 50) {
+                message = "📚 Solid effort! A little more review and you'll ace it. Keep practicing!";
+            } else {
+                message = "💡 Good start! Every quiz is a chance to learn something new. Try again focusing on a different subject.";
+            }
+            motivationalMessage.textContent = message;
+        }
+
+        // Initialization: Populate categories and show the setup screen
+        window.onload = () => {
+            populateCategories();
+            showSetupScreen();
+        }
+    </script>
+</body>
+</html>
